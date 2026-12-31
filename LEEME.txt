@@ -1,0 +1,11 @@
+LIFE STATS 2027 — Instalación (GitHub Pages)
+
+1. Crea un repositorio público llamado life-stats-2027 en github.com/new.
+2. Sube los archivos de esta carpeta al nivel principal del repositorio (no subas el ZIP, ni tus copias JSON/CSV personales).
+3. En Settings > Pages, elige Deploy from a branch, main y / (root); pulsa Save.
+4. Abre la dirección que GitHub Pages te indique en Safari del iPhone; espera a que cargue.
+5. Pulsa Compartir > Añadir a pantalla de inicio > Abrir como app web (si aparece) > Añadir.
+6. Abre desde el icono. Si ya tenías datos, importa tu copia JSON desde Historial.
+7. Haz un registro de prueba, cierra y vuelve a abrir la app. Prueba después en modo avión y elimina el registro de prueba.
+
+El sitio es público; tus registros se almacenan en el navegador o app web local, no en GitHub. No hay sincronización entre dispositivos. Exporta una copia JSON periódicamente. Si el almacenamiento se borra, necesitarás esa copia para restaurar tus datos.

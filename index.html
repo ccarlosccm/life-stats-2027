@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111010">
+<title>Life Stats 2027</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Life Stats">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{--bg:#111010;--panel:#1b1919;--panel2:#242020;--line:#342b2b;--text:#f4eeee;--muted:#a99d9d;--red:#c51f3a;--red2:#8f172b;--soft:#321820;--green:#9bc5a2;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.app{max-width:760px;margin:auto;min-height:100vh;padding:20px 16px 100px}
+header{display:flex;justify-content:space-between;align-items:center;margin:8px 0 24px}.brand{font-weight:850;letter-spacing:.11em;font-size:17px}.brand span{color:#e04458}.year{font-size:12px;color:var(--muted);letter-spacing:.12em}
+h1{font-size:30px;line-height:1.05;margin:0 0 7px;letter-spacing:-.04em}.sub{color:var(--muted);font-size:13px}.hero{background:linear-gradient(135deg,#35131c,#1b1718 70%);border:1px solid #54202c;border-radius:24px;padding:22px;margin-bottom:14px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;border:1px solid #8e3040;right:-60px;top:-65px;box-shadow:0 0 0 22px #8e304011,0 0 0 45px #8e304008}.eyebrow{font-size:10px;letter-spacing:.16em;color:#d99aa4;font-weight:700}.total{font-size:52px;font-weight:850;letter-spacing:-.06em;margin:8px 0 2px;font-variant-numeric:tabular-nums}.hero-foot{font-size:12px;color:#c9aeb2}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px;min-width:0}.metric-label{color:var(--muted);font-size:12px}.metric{font-size:24px;font-weight:800;margin-top:5px;font-variant-numeric:tabular-nums}.section-head{display:flex;justify-content:space-between;align-items:center;margin:25px 0 11px}.section-head h2{font-size:17px;margin:0}.link{border:0;background:none;color:#ed6879;padding:5px;font-size:12px}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:#171515ed;backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}.tabs button{flex:1;max-width:150px;border:0;background:none;color:var(--muted);font-size:11px;padding:8px 2px;display:grid;gap:3px;justify-items:center}.tabs button b{font-size:19px;font-weight:500}.tabs button.active{color:#f06a7b}
+.page{display:none}.page.active{display:block}.btn{border:0;border-radius:13px;padding:12px 15px;background:var(--red);color:white;font-weight:750}.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}.btn.danger{background:#4b1721;color:#ffb5c0}.btn.small{padding:8px 11px;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}.list{display:grid;gap:8px}.stat-row,.entry-row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:12px}.stat-icon{width:39px;height:39px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:19px;flex-shrink:0}.grow{flex:1;min-width:0}.stat-name{font-weight:700}.tiny{font-size:11px;color:var(--muted)}.stat-value{font-size:20px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.form{display:grid;gap:12px}.field{display:grid;gap:6px}.field label{font-size:12px;color:var(--muted)}input,select{width:100%;border:1px solid var(--line);background:#151313;color:var(--text);border-radius:12px;padding:12px;outline:none}input:focus,select:focus{border-color:var(--red)}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.empty{padding:24px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:16px;font-size:13px}.chart-wrap{height:190px;position:relative}.chart-wrap canvas{width:100%;height:100%}.progress{height:7px;border-radius:20px;background:#3a3031;overflow:hidden;margin-top:10px}.progress span{height:100%;display:block;background:var(--red);border-radius:20px}.modal-back{position:fixed;inset:0;background:#000a;z-index:10;display:none;align-items:end;justify-content:center;padding:12px}.modal-back.show{display:flex}.modal{width:min(100%,560px);max-height:90vh;overflow:auto;background:#1a1718;border:1px solid var(--line);border-radius:22px;padding:18px}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.modal-head h2{margin:0;font-size:18px}.close{background:none;border:0;color:var(--muted);font-size:24px}.toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);background:#f2e9ea;color:#211719;padding:10px 15px;border-radius:12px;font-size:13px;font-weight:650;display:none;z-index:20;white-space:nowrap;max-width:90vw}.muted{color:var(--muted)}.pill{font-size:10px;color:#ef9aa7;background:#391b23;padding:4px 8px;border-radius:30px}.category-title{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#d77b89;margin:17px 2px 8px;font-weight:800}.pin{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:10px;padding:7px 9px;font-size:12px}.pin.on{color:#ff9aaa;border-color:#783044;background:#351720}
+@media(min-width:650px){.app{padding-top:30px}.modal-back{align-items:center}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* The whole accent palette follows the selected accent color. */
+.brand span,.link,.tabs button.active,.category-title{color:var(--red);color:color-mix(in srgb,var(--red) 70%,white)}
+.hero{background:linear-gradient(135deg,color-mix(in srgb,var(--red) 24%,var(--bg)),var(--panel) 70%);border-color:color-mix(in srgb,var(--red) 46%,var(--bg))}
+.hero:after{border-color:color-mix(in srgb,var(--red) 55%,var(--bg));box-shadow:none}
+.eyebrow,.hero-foot,.pill,.pin.on{color:color-mix(in srgb,var(--red) 45%,white)}
+.stat-icon,.pill,.pin.on{background:color-mix(in srgb,var(--red) 22%,var(--panel))}
+/* iOS avoids zooming input fields smaller than 16px. */
+@media(max-width:649px){input,select{font-size:16px}.app{padding-top:calc(20px + env(safe-area-inset-top))}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand" id="brandName">LIFE <span>STATS.</span></div><div style="display:flex;align-items:center;gap:12px"><div class="year" id="brandTagline">YOUR YEAR · 2027</div><button class="link" id="settingsBtn" aria-label="Ajustes" title="Personalizar">⚙</button></div></header>
+<div id="storageNotice" role="status" hidden style="background:var(--panel);border:1px solid var(--red);border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px">El navegador no permite guardar datos permanentemente. Los cambios funcionan durante esta sesión. Exporta una copia JSON antes de cerrar y abre el archivo descargado en Chrome o Safari.</div>
+<main>
+<section id="home" class="page active">
+  <div class="hero"><div class="eyebrow">YOUR 2027 IN NUMBERS</div><div class="total" id="totalCount">0</div><div class="hero-foot">unidades registradas este año</div></div>
+  <div class="grid" id="topMetrics"></div>
+  <div class="section-head"><h2>Actividad mensual</h2><span class="pill">2027</span></div>
+  <div class="card"><div class="chart-wrap"><canvas id="homeChart"></canvas></div></div>
+  <div class="section-head"><h2>Últimos registros</h2><button class="link" data-go="history">Ver historial →</button></div>
+  <div class="list" id="recentList"></div>
+</section>
+<section id="stats" class="page">
+  <div class="section-head"><div><h1>Stats</h1><div class="sub">Tus contadores personales</div></div><button class="btn small" id="newStatBtn">+ Crear</button></div>
+  <div class="list" id="statsList"></div>
+</section>
+<section id="add" class="page">
+  <div class="section-head"><div><h1>Nuevo registro</h1><div class="sub">¿Qué quieres añadir a tus estadísticas?</div></div></div>
+  <div class="card"><form class="form" id="entryForm">
+    <div class="field"><label for="entryStat">ESTADÍSTICA</label><select id="entryStat" required></select></div>
+    <div class="two"><div class="field"><label for="entryQty">CANTIDAD</label><input id="entryQty" type="number" min="0.01" step="any" value="1" required></div><div class="field"><label for="entryDate">FECHA</label><input id="entryDate" type="date" min="2027-01-01" max="2027-12-31" required></div></div>
+    <div class="field"><label for="entryNote">NOTA (OPCIONAL)</label><input id="entryNote" maxlength="120" placeholder="¿Algún detalle?"></div>
+    <button class="btn" type="submit">Guardar registro</button>
+  </form></div>
+</section>
+<section id="insights" class="page">
+  <div class="section-head"><div><h1>Insights</h1><div class="sub">Récords, objetivos y curiosidades</div></div></div>
+  <div class="section-head"><h2>Objetivos anuales</h2><button class="link" id="manageGoals">Gestionar objetivos</button></div>
+  <div class="list" id="goalsList"></div>
+  <div class="section-head"><h2>Récords personales</h2></div>
+  <div class="list" id="recordsList"></div>
+  <div class="section-head"><h2>Curiosidades</h2></div>
+  <div class="list" id="factsList"></div>
+</section>
+<section id="history" class="page">
+  <div class="section-head"><div><h1>Historial</h1><div class="sub">Todos tus registros de 2027</div></div></div>
+  <div class="field" style="margin-bottom:12px"><label for="historyFilter">FILTRAR POR ESTADÍSTICA</label><select id="historyFilter"><option value="all">Todas las estadísticas</option></select></div>
+  <div class="list" id="historyList"></div>
+  <div class="section-head"><h2>Copias de seguridad</h2></div>
+  <div class="card"><div class="sub" style="margin-bottom:12px">Guarda una copia de tus estadísticas o restaura un archivo exportado anteriormente.</div><div class="actions"><button class="btn secondary" id="exportBtn">Exportar JSON</button><button class="btn secondary" id="csvBtn">Exportar CSV</button><label class="btn secondary" for="importFile">Importar JSON</label><input id="importFile" type="file" accept="application/json,.json" hidden></div></div>
+</section>
+</main>
+</div>
+<nav class="tabs">
+<button class="active" data-go="home"><b>⌂</b>Inicio</button><button data-go="stats"><b>▦</b>Stats</button><button data-go="add"><b>＋</b>Añadir</button><button data-go="insights"><b>✳</b>Insights</button><button data-go="history"><b>◷</b>Historial</button>
+</nav>
+<div class="modal-back" id="modalBack"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Nueva estadística</h2><button class="close" id="closeModal">×</button></div><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='lifeStats2027_v1';
+const defaults=[
+{id:'croquetas',name:'Croquetas',unit:'croquetas',icon:'🍽️',goal:null},
+{id:'hamburguesas',name:'Hamburguesas',unit:'hamburguesas',icon:'🍔',goal:null},
+{id:'cervezas',name:'Cervezas',unit:'cervezas',icon:'🍺',goal:null}
+];
+function normalizeSettings(x){return {appName:typeof x?.appName==='string'&&x.appName.trim()?x.appName.trim():'LIFE STATS.',tagline:typeof x?.tagline==='string'?x.tagline:'YOUR YEAR · 2027',accent:/^#[0-9a-f]{6}$/i.test(x?.accent)?x.accent:'#c51f3a',background:/^#[0-9a-f]{6}$/i.test(x?.background)?x.background:'#111010'}}
+let state=load();
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.stats)&&Array.isArray(x.entries)){x.settings=normalizeSettings(x.settings);x.stats.forEach(s=>{if(!s.category)s.category='Otros';if(s.pinned===undefined)s.pinned=true});return x}}catch(e){}return {stats:defaults.map(s=>({...s,category:'Alimentación',pinned:true})),entries:[],settings:{appName:'LIFE STATS.',tagline:'YOUR YEAR · 2027',accent:'#c51f3a',background:'#111010'}}}
+let storageAvailable=true;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));storageAvailable=true}catch(err){storageAvailable=false}document.getElementById('storageNotice').hidden=storageAvailable;return storageAvailable}
+function save(){const saved=persist();render();return saved}
+function uid(){return 's'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function fmt(n){return Number(n).toLocaleString('es-ES',{maximumFractionDigits:2})}
+function dateNow(){const d=new Date();return d.getFullYear()===2027?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'2027-01-01'}
+function stat(id){return state.stats.find(s=>s.id===id)}
+function sum(id){return state.entries.filter(e=>e.statId===id).reduce((a,e)=>a+Number(e.qty),0)}
+function total(){return state.entries.reduce((a,e)=>a+Number(e.qty),0)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.go===id));if(id==='add')populateSelects();render()}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+function populateSelects(){const entrySelect=document.getElementById('entryStat'),historySelect=document.getElementById('historyFilter');const oldEntry=entrySelect.value,oldFilter=historySelect.value;const opts=state.stats.map(s=>`<option value="${esc(s.id)}">${esc(s.icon)} ${esc(s.name)}</option>`).join('');document.getElementById('entryStat').innerHTML=opts||'<option value="">Crea primero una estadística</option>';historySelect.innerHTML='<option value="all">Todas las estadísticas</option>'+opts;if(state.stats.some(s=>s.id===oldEntry))entrySelect.value=oldEntry;historySelect.value=state.stats.some(s=>s.id===oldFilter)?oldFilter:'all'}
+document.getElementById('entryDate').value=dateNow();
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();const statId=document.getElementById('entryStat').value;if(!stat(statId))return;state.entries.push({id:uid(),statId,qty:Number(document.getElementById('entryQty').value),date:document.getElementById('entryDate').value,note:document.getElementById('entryNote').value.trim()});save();document.getElementById('entryQty').value=1;document.getElementById('entryNote').value='';toast('Registro guardado');go('home')});
+function openModal(title,html){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=html;document.getElementById('modalBack').classList.add('show')}
+function closeModal(){document.getElementById('modalBack').classList.remove('show')}
+document.getElementById('closeModal').onclick=closeModal;document.getElementById('modalBack').addEventListener('click',e=>{if(e.target.id==='modalBack')closeModal()});
+document.getElementById('newStatBtn').onclick=()=>statModal();
+document.getElementById('settingsBtn').onclick=()=>settingsModal();
+function settingsModal(){const x=state.settings||{};openModal('Personalizar aplicación',`<form class="form" id="settingsForm"><div class="field"><label>NOMBRE DE LA APLICACIÓN</label><input id="appNameInput" maxlength="30" value="${esc(x.appName||'LIFE STATS.')}" required></div><div class="field"><label>SUBTÍTULO</label><input id="taglineInput" maxlength="45" value="${esc(x.tagline??'YOUR YEAR · 2027')}"></div><div class="two"><div class="field"><label>COLOR DE ACENTO</label><input id="accentInput" type="color" value="${esc(x.accent||'#c51f3a')}" style="height:46px;padding:5px"></div><div class="field"><label>COLOR DE FONDO</label><input id="backgroundInput" type="color" value="${esc(x.background||'#111010')}" style="height:46px;padding:5px"></div></div><div class="tiny">Puedes cambiar estos ajustes cuando quieras. También puedes editar el resto de textos directamente en el archivo HTML.</div><button class="btn" type="submit">Guardar personalización</button></form>`);document.getElementById('settingsForm').onsubmit=e=>{e.preventDefault();state.settings={appName:document.getElementById('appNameInput').value.trim(),tagline:document.getElementById('taglineInput').value.trim(),accent:document.getElementById('accentInput').value,background:document.getElementById('backgroundInput').value};const saved=save();closeModal();toast(saved?'Personalización guardada':'Diseño aplicado; exporta una copia JSON')}} 
+function statModal(s){const editing=!!s;const cats=['Alimentación','Bebidas','Ocio y cultura','Experiencias','Deporte y salud','Transporte','Dinero','Otros'];openModal(editing?'Editar estadística':'Crear estadística',`<form class="form" id="statForm"><div class="field"><label>NOMBRE</label><input id="sName" maxlength="35" required value="${esc(s?.name||'')}" placeholder="Ej. Libros"></div><div class="two"><div class="field"><label>ICONO / EMOJI</label><input id="sIcon" maxlength="4" value="${esc(s?.icon||'📊')}"></div><div class="field"><label>UNIDAD</label><input id="sUnit" maxlength="25" value="${esc(s?.unit||'unidades')}" required placeholder="Ej. libros"></div></div><div class="field"><label>CATEGORÍA</label><input id="sCategory" list="categoryOptions" maxlength="30" value="${esc(s?.category||'Otros')}" placeholder="Ej. Alimentación"><datalist id="categoryOptions">${cats.map(c=>`<option value="${c}">`).join('')}</datalist><div class="tiny">Puedes elegir una categoría existente o escribir una nueva.</div></div><label style="display:flex;align-items:center;gap:9px;color:var(--text);font-size:13px"><input id="sPinned" type="checkbox" style="width:18px;height:18px;accent-color:var(--red)" ${s?.pinned!==false?'checked':''}> Mostrar este contador en Inicio</label><button class="btn" type="submit">${editing?'Guardar cambios':'Crear estadística'}</button>${editing?'<button class="btn danger" type="button" id="deleteStat">Eliminar estadística y sus registros</button>':''}</form>`);
+document.getElementById('statForm').onsubmit=e=>{e.preventDefault();const name=document.getElementById('sName').value.trim();const icon=document.getElementById('sIcon').value.trim()||'📊';const unit=document.getElementById('sUnit').value.trim();const category=document.getElementById('sCategory').value.trim()||'Otros';const pinned=document.getElementById('sPinned').checked;if(editing)Object.assign(s,{name,icon,unit,category,pinned});else state.stats.push({id:uid(),name,icon,unit,category,pinned,goal:null});save();closeModal();toast(editing?'Estadística actualizada':'Estadística creada')};
+if(editing)document.getElementById('deleteStat').onclick=()=>{if(confirm(`¿Eliminar "${s.name}" y todos sus registros? Esta acción no se puede deshacer.`)){state.stats=state.stats.filter(x=>x.id!==s.id);state.entries=state.entries.filter(x=>x.statId!==s.id);save();closeModal();toast('Estadística eliminada')}};
+}
+function entryModal(e){const s=stat(e.statId);openModal('Editar registro',`<form class="form" id="editEntry"><div class="field"><label>ESTADÍSTICA</label><select id="editStat">${state.stats.map(x=>`<option value="${esc(x.id)}" ${x.id===e.statId?'selected':''}>${esc(x.icon)} ${esc(x.name)}</option>`).join('')}</select></div><div class="two"><div class="field"><label>CANTIDAD</label><input id="editQty" type="number" min=".01" step="any" required value="${e.qty}"></div><div class="field"><label>FECHA</label><input id="editDate" type="date" min="2027-01-01" max="2027-12-31" required value="${esc(e.date)}"></div></div><div class="field"><label>NOTA</label><input id="editNote" maxlength="120" value="${esc(e.note||'')}"></div><button class="btn" type="submit">Guardar cambios</button><button class="btn danger" type="button" id="deleteEntry">Eliminar registro</button></form>`);
+document.getElementById('editEntry').onsubmit=ev=>{ev.preventDefault();e.statId=document.getElementById('editStat').value;e.qty=Number(document.getElementById('editQty').value);e.date=document.getElementById('editDate').value;e.note=document.getElementById('editNote').value.trim();save();closeModal();toast('Registro actualizado')};
+document.getElementById('deleteEntry').onclick=()=>{if(confirm('¿Eliminar este registro?')){state.entries=state.entries.filter(x=>x.id!==e.id);save();closeModal();toast('Registro eliminado')}};
+}
+document.getElementById('manageGoals').onclick=()=>{openModal('Objetivos anuales',`<form class="form" id="goalForm">${state.stats.map(s=>`<div class="field"><label>${esc(s.icon)} ${esc(s.name)} · objetivo anual</label><input type="number" min="0" step="any" data-goal="${esc(s.id)}" value="${s.goal??''}" placeholder="Sin objetivo"></div>`).join('')}<button class="btn" type="submit">Guardar objetivos</button></form>`);document.getElementById('goalForm').onsubmit=e=>{e.preventDefault();document.querySelectorAll('[data-goal]').forEach(i=>{const s=stat(i.dataset.goal);s.goal=i.value===''?null:Number(i.value)});save();closeModal();toast('Objetivos actualizados')}};
+function render(){populateSelects();const cfg=state.settings||{};document.documentElement.style.setProperty('--red',cfg.accent||'#c51f3a');document.documentElement.style.setProperty('--bg',cfg.background||'#111010');document.getElementById('brandName').textContent=cfg.appName||'LIFE STATS.';document.getElementById('brandTagline').textContent=cfg.tagline??'YOUR YEAR · 2027';document.getElementById('totalCount').textContent=fmt(total());const pinned=state.stats.filter(s=>s.pinned!==false);document.getElementById('topMetrics').innerHTML=pinned.map(s=>`<div class="card"><div class="metric-label">${esc(s.icon)} ${esc(s.name)}</div><div class="metric">${fmt(sum(s.id))}</div><div class="tiny">${esc(s.unit)}</div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">No hay contadores anclados. Ve a Stats y pulsa «Editar» para anclar los que quieras.</div>';
+const groups=Object.create(null);state.stats.forEach(s=>(groups[s.category||'Otros']??=[]).push(s));document.getElementById('statsList').innerHTML=Object.keys(groups).sort().map(cat=>`<div class="category-title">${esc(cat)}</div>${groups[cat].map(s=>`<div class="stat-row"><div class="stat-icon">${esc(s.icon)}</div><div class="grow"><div class="stat-name">${esc(s.name)}</div><div class="tiny">${esc(s.category||'Otros')} · ${fmt(sum(s.id))} ${esc(s.unit)}${s.goal!==null?' · objetivo '+fmt(s.goal):''}</div></div><div class="stat-value">${fmt(sum(s.id))}</div><button class="link" data-editstat="${s.id}">Editar</button></div>`).join('')}`).join('')||'<div class="empty">Crea tu primera estadística con el botón «Crear».</div>';
+document.querySelectorAll('[data-editstat]').forEach(b=>b.onclick=()=>statModal(stat(b.dataset.editstat)));
+const recent=[...state.entries].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);document.getElementById('recentList').innerHTML=recent.map(entryHTML).join('')||'<div class="empty">Aún no hay registros. Pulsa «Añadir» para empezar.</div>';
+const filter=document.getElementById('historyFilter').value;const entries=[...state.entries].filter(e=>filter==='all'||e.statId===filter).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('historyList').innerHTML=entries.map(entryHTML).join('')||'<div class="empty">No hay registros para mostrar.</div>';document.querySelectorAll('[data-editentry]').forEach(b=>b.onclick=()=>entryModal(state.entries.find(e=>e.id===b.dataset.editentry)));
+renderGoals();renderInsights();drawChart();
+}
+function entryHTML(e){const s=stat(e.statId);return `<div class="entry-row"><div class="stat-icon">${esc(s?.icon||'📊')}</div><div class="grow"><div class="stat-name">${esc(s?.name||'Estadística eliminada')}</div><div class="tiny">${new Date(e.date+'T12:00:00').toLocaleDateString('es-ES')}${e.note?' · '+esc(e.note):''}</div></div><div class="stat-value">+${fmt(e.qty)}</div><button class="link" data-editentry="${e.id}">Editar</button></div>`}
+document.getElementById('historyFilter').onchange=render;
+function renderGoals(){document.getElementById('goalsList').innerHTML=state.stats.filter(s=>s.goal!==null&&s.goal>0).map(s=>{const v=sum(s.id),p=Math.min(100,v/s.goal*100);return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(s.icon)} ${esc(s.name)}</b><span class="tiny">${fmt(v)} / ${fmt(s.goal)}</span></div><div class="progress"><span style="width:${p}%"></span></div><div class="tiny" style="margin-top:7px">${fmt(p)} % completado</div></div>`}).join('')||'<div class="empty">Todavía no has establecido objetivos anuales.</div>'}
+function renderInsights(){const ranked=state.stats.map(s=>({s,v:sum(s.id)})).sort((a,b)=>b.v-a.v);document.getElementById('recordsList').innerHTML=ranked.filter(x=>x.v>0).slice(0,5).map((x,i)=>`<div class="stat-row"><div class="stat-icon">${i+1}</div><div class="grow"><div class="stat-name">${esc(x.s.name)}</div><div class="tiny">Total acumulado</div></div><div class="stat-value">${fmt(x.v)}</div></div>`).join('')||'<div class="empty">Tus récords aparecerán cuando empieces a registrar datos.</div>';
+const facts=[];if(state.entries.length){const months=Array(12).fill(0);state.entries.forEach(e=>months[Number(e.date.slice(5,7))-1]+=Number(e.qty));const max=Math.max(...months);if(max>0)facts.push(`Tu mes con más actividad registrada es ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][months.indexOf(max)]}, con ${fmt(max)} unidades.`);const days={};state.entries.forEach(e=>days[e.date]=(days[e.date]||0)+1);const best=Object.entries(days).sort((a,b)=>b[1]-a[1])[0];facts.push(`Tu día con más registros es el ${new Date(best[0]+'T12:00:00').toLocaleDateString('es-ES')} (${best[1]} registros).`);facts.push(`Has registrado ${state.entries.length} operaciones en total.`)}document.getElementById('factsList').innerHTML=facts.map(f=>`<div class="card">${esc(f)}</div>`).join('')||'<div class="empty">Las curiosidades se generarán a medida que registres tu año.</div>'}
+function drawChart(){const c=document.getElementById('homeChart');if(!c)return;const rect=c.getBoundingClientRect();const w=Math.max(300,rect.width),h=190,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const ctx=c.getContext('2d');if(!ctx)return;ctx.scale(dpr,dpr);const vals=Array(12).fill(0);state.entries.forEach(e=>vals[Number(e.date.slice(5,7))-1]+=Number(e.qty));const max=Math.max(5,...vals);const pad=22,base=h-27,usable=h-48,bw=(w-pad*2)/12*.56;ctx.font='10px system-ui';vals.forEach((v,i)=>{const x=pad+i*(w-pad*2)/12+((w-pad*2)/12-bw)/2;const bh=v/max*usable;ctx.fillStyle=v?(state.settings?.accent||'#c51f3a'):'#332a2b';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,base-bh,bw,Math.max(3,bh),5);else ctx.rect(x,base-bh,bw,Math.max(3,bh));ctx.fill();ctx.fillStyle='#9f9293';ctx.textAlign='center';ctx.fillText(['E','F','M','A','M','J','J','A','S','O','N','D'][i],x+bw/2,h-8)})}
+document.getElementById('exportBtn').onclick=()=>download('life-stats-2027-backup.json',JSON.stringify({app:'Life Stats 2027',version:1,exportedAt:new Date().toISOString(),...state},null,2),'application/json');
+document.getElementById('csvBtn').onclick=()=>{const rows=[['fecha','estadistica','cantidad','unidad','nota'],...state.entries.map(e=>{const s=stat(e.statId);return[e.date,s?.name||'',e.qty,s?.unit||'',e.note||'']})];const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');download('life-stats-2027.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
+function download(name,data,type){const a=document.createElement('a');const url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.stats)||!Array.isArray(x.entries)||!x.stats.every(s=>s.id&&s.name)||!x.entries.every(v=>v.id&&v.statId&&Number.isFinite(Number(v.qty))&&/^\d{4}-\d{2}-\d{2}$/.test(v.date)))throw Error('Formato no válido');if(confirm('La importación sustituirá los datos actuales. ¿Continuar?')){state={stats:x.stats.map(s=>({...s,category:s.category||'Otros',pinned:s.pinned!==false})),entries:x.entries,settings:normalizeSettings(x.settings)};save();toast('Copia restaurada')}}catch(err){alert('No se pudo importar el archivo. Comprueba que sea una copia JSON de Life Stats.')}e.target.value=''};
+render();persist();window.addEventListener('resize',drawChart);
+</script>
+<script>
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Modo sin conexión no disponible:', err));
+  });
+}
+</script>
+</body>
+</html>
