@@ -1,5 +1,5 @@
 const PREFIX = 'life-stats-2027:' + self.registration.scope + ':';
-const CACHE = PREFIX + 'pwa-v2';
+const CACHE = PREFIX + 'pwa-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(path => new Request(path, {cache:'reload'})))).then(() => self.skipWaiting()));
