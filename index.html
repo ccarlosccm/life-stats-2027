@@ -40,6 +40,19 @@ input[type=date]::-webkit-date-and-time-value{min-width:0;margin:0;text-align:ce
 .tabs button{grid-template-rows:28px 16px;align-items:center;align-content:center;line-height:16px;gap:3px}
 .tabs button b{display:flex;align-items:center;justify-content:center;width:28px;height:28px;line-height:28px;margin:0;padding:0}
 .tabs button b svg{display:block;width:19px;height:19px;flex-shrink:0}
+/* Photo attachment controls */
+.photo-editor{display:grid;gap:8px;min-width:0}
+.photo-preview{display:block;width:100%;max-height:230px;object-fit:contain;background:var(--bg);border-radius:12px;border:1px solid var(--line)}
+.photo-preview[hidden],.photo-remove[hidden],.photo-full[hidden]{display:none}
+.photo-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.photo-pick{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;text-align:center}
+.photo-pick svg,.photo-link svg{width:16px;height:16px;flex:none}
+.photo-file{position:absolute;width:1px;height:1px;opacity:0;padding:0;pointer-events:none}
+.photo-file:focus-visible+.photo-controls .photo-pick{outline:2px solid var(--red)}
+.photo-link{display:inline-flex;align-items:center;gap:5px;margin-top:3px;padding:4px 0;font-size:12px}
+.photo-full{display:block;width:100%;max-height:65vh;object-fit:contain;border-radius:12px;background:var(--bg)}
+.photo-error{color:#ffb5c0}
+.btn:disabled{opacity:.55;cursor:wait}
 </style>
 </head>
 <body>
@@ -65,6 +78,7 @@ input[type=date]::-webkit-date-and-time-value{min-width:0;margin:0;text-align:ce
     <div class="field"><label for="entryStat">ESTADÍSTICA</label><select id="entryStat" required></select></div>
     <div class="two"><div class="field"><label for="entryQty">CANTIDAD</label><input id="entryQty" type="number" min="0.01" step="any" value="1" required></div><div class="field"><label for="entryDate">FECHA</label><input id="entryDate" type="date" min="2027-01-01" max="2027-12-31" required></div></div>
     <div class="field"><label for="entryNote">NOTA (OPCIONAL)</label><input id="entryNote" maxlength="120" placeholder="¿Algún detalle?"></div>
+    <div id="entryPhoto"></div>
     <button class="btn" type="submit">Guardar registro</button>
   </form></div>
 </section>
@@ -82,7 +96,7 @@ input[type=date]::-webkit-date-and-time-value{min-width:0;margin:0;text-align:ce
   <div class="field" style="margin-bottom:12px"><label for="historyFilter">FILTRAR POR ESTADÍSTICA</label><select id="historyFilter"><option value="all">Todas las estadísticas</option></select></div>
   <div class="list" id="historyList"></div>
   <div class="section-head"><h2>Copias de seguridad</h2></div>
-  <div class="card"><div class="sub" style="margin-bottom:12px">Guarda una copia de tus estadísticas o restaura un archivo exportado anteriormente.</div><div class="actions"><button class="btn secondary" id="exportBtn">Exportar JSON</button><button class="btn secondary" id="csvBtn">Exportar CSV</button><label class="btn secondary" for="importFile">Importar JSON</label><input id="importFile" type="file" accept="application/json,.json" hidden></div></div>
+  <div class="card"><div class="sub" style="margin-bottom:12px">Guarda una copia de tus estadísticas y fotos en JSON. El CSV contiene únicamente los datos tabulares.</div><div class="actions"><button class="btn secondary" id="exportBtn">Exportar JSON</button><button class="btn secondary" id="csvBtn">Exportar CSV</button><label class="btn secondary" for="importFile">Importar JSON</label><input id="importFile" type="file" accept="application/json,.json" hidden></div></div>
 </section>
 </main>
 </div>
@@ -116,7 +130,89 @@ function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 function populateSelects(){const entrySelect=document.getElementById('entryStat'),historySelect=document.getElementById('historyFilter');const oldEntry=entrySelect.value,oldFilter=historySelect.value;const opts=state.stats.map(s=>`<option value="${esc(s.id)}">${esc(s.icon)} ${esc(s.name)}</option>`).join('');document.getElementById('entryStat').innerHTML=opts||'<option value="">Crea primero una estadística</option>';historySelect.innerHTML='<option value="all">Todas las estadísticas</option>'+opts;if(state.stats.some(s=>s.id===oldEntry))entrySelect.value=oldEntry;historySelect.value=state.stats.some(s=>s.id===oldFilter)?oldFilter:'all'}
 document.getElementById('entryDate').value=dateNow();
-document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();const statId=document.getElementById('entryStat').value;if(!stat(statId))return;state.entries.push({id:uid(),statId,qty:Number(document.getElementById('entryQty').value),date:document.getElementById('entryDate').value,note:document.getElementById('entryNote').value.trim()});save();document.getElementById('entryQty').value=1;document.getElementById('entryNote').value='';toast('Registro guardado');go('home')});
+// Store compressed photos outside localStorage. Existing entries are unchanged.
+let photoDBPromise;
+function photoDB(){
+  if(!photoDBPromise)photoDBPromise=new Promise((resolve,reject)=>{
+    const req=indexedDB.open('lifeStats2027_photos',1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('photos'))req.result.createObjectStore('photos')};
+    req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();photoDBPromise=null};resolve(db)};
+    req.onerror=()=>reject(req.error||Error('No se pudo abrir el almacenamiento de fotos.'));
+    req.onblocked=()=>reject(Error('Cierra otras ventanas de Life Stats e inténtalo de nuevo.'));
+  }).catch(err=>{photoDBPromise=null;throw err});
+  return photoDBPromise;
+}
+async function photoTransaction(mode,action){
+  const db=await photoDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('photos',mode),store=tx.objectStore('photos');
+    let req;
+    tx.oncomplete=()=>resolve(req?.result);
+    tx.onerror=tx.onabort=()=>reject(tx.error||Error('No se pudo acceder al almacenamiento de fotos.'));
+    try{req=action(store)}catch(err){try{tx.abort()}catch{}reject(err)}
+  })
+}
+function isPhoto(data){return typeof data==='string'&&data.length<=1500000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(data)}
+function putPhoto(id,data){if(!isPhoto(data))throw Error('Imagen no válida.');return photoTransaction('readwrite',store=>store.put(data,id))}
+async function getPhoto(id){const data=await photoTransaction('readonly',store=>store.get(id));if(!isPhoto(data))throw Error('La foto no está disponible en este dispositivo.');return data}
+async function dropPhotos(ids){const valid=[...new Set(ids.filter(Boolean))];if(!valid.length)return;try{await photoTransaction('readwrite',store=>{valid.forEach(id=>store.delete(id))})}catch(err){console.warn('No se pudieron eliminar fotos antiguas',err)}}
+async function compressPhoto(file){
+  if(file.size>35*1024*1024)throw Error('La foto es demasiado grande. Elige una de menos de 35 MB.');
+  if(file.type&&!file.type.startsWith('image/'))throw Error('Selecciona un archivo de imagen.');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();
+    await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('No se pudo abrir la imagen. Prueba con una foto JPEG o PNG.'));img.src=url});
+    const scale=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo preparar la foto.');
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    let quality=.82,data=canvas.toDataURL('image/jpeg',quality);
+    while(data.length>360000&&quality>.35){quality-=.1;data=canvas.toDataURL('image/jpeg',quality)}
+    if(!isPhoto(data))throw Error('No se pudo comprimir la foto.');
+    return data;
+  }finally{URL.revokeObjectURL(url)}
+}
+const cameraIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function photoEditor(host,originalId=null){
+  const inputId=uid();
+  host.innerHTML=`<div class="field photo-editor"><label>FOTO (OPCIONAL)</label><img class="photo-preview" alt="Vista previa de la foto" hidden><input class="photo-file" id="${inputId}" type="file" accept="image/*"><div class="photo-controls"><label class="btn secondary photo-pick" for="${inputId}">${cameraIcon}<span>Añadir foto</span></label><button type="button" class="link photo-remove" hidden>Quitar foto</button></div><div class="tiny photo-status" role="status">Puedes hacer una foto o seleccionarla de tu galería.</div></div>`;
+  const input=host.querySelector('input'),img=host.querySelector('img'),remove=host.querySelector('button'),pick=host.querySelector('.photo-pick span'),status=host.querySelector('.photo-status');
+  const model={data:null,keepId:originalId,busy:false,reset(){token++;this.data=null;this.keepId=null;this.busy=false;input.value='';show(null);message('Puedes hacer una foto o seleccionarla de tu galería.')}};
+  let token=0;
+  function show(data){img.hidden=!data;if(data)img.src=data;else img.removeAttribute('src');remove.hidden=!(data||model.keepId);pick.textContent=(data||model.keepId)?'Cambiar foto':'Añadir foto'}
+  function message(text,error=false){status.textContent=text;status.classList.toggle('photo-error',error)}
+  if(originalId){
+    show(null);const current=token;
+    getPhoto(originalId).then(data=>{if(token===current)show(data)}).catch(()=>{if(token===current)message('La foto anterior no está disponible. Puedes sustituirla o quitarla.',true)})
+  }
+  input.onchange=async()=>{
+    const file=input.files[0];if(!file)return;const current=++token;model.busy=true;message('Preparando foto…');
+    try{const data=await compressPhoto(file);if(current!==token)return;model.data=data;model.keepId=null;show(data);message('Foto preparada. Se guardará con el registro.')}
+    catch(err){if(current===token)message(err.message||'No se pudo abrir la imagen.',true)}
+    finally{if(current===token){model.busy=false;input.value=''}}
+  };
+  remove.onclick=()=>model.reset();
+  return model;
+}
+async function viewPhoto(entry){
+  openModal('Foto del registro','<div class="tiny" id="photoViewerStatus">Cargando foto…</div><img class="photo-full" id="photoViewerImage" alt="Foto del registro" hidden>');
+  const img=document.getElementById('photoViewerImage'),status=document.getElementById('photoViewerStatus');
+  try{const data=await getPhoto(entry.photoId);img.src=data;img.hidden=false;status.hidden=true}catch(err){status.textContent=err.message;status.classList.add('photo-error')}
+}
+const addPhoto=photoEditor(document.getElementById('entryPhoto'));
+document.getElementById('entryForm').addEventListener('submit',async e=>{
+  e.preventDefault();const statId=document.getElementById('entryStat').value;if(!stat(statId)||addPhoto.busy)return;
+  const entry={id:uid(),statId,qty:Number(document.getElementById('entryQty').value),date:document.getElementById('entryDate').value,note:document.getElementById('entryNote').value.trim()};
+  const button=e.target.querySelector('[type=submit]');button.disabled=true;
+  try{
+    if(addPhoto.data){entry.photoId=uid();await putPhoto(entry.photoId,addPhoto.data)}
+    state.entries.push(entry);
+    if(!persist()&&entry.photoId){state.entries=state.entries.filter(x=>x.id!==entry.id);await dropPhotos([entry.photoId]);throw Error('No se pudo guardar el registro con foto. Libera espacio o exporta una copia.')}
+    render();addPhoto.reset();document.getElementById('entryQty').value=1;document.getElementById('entryNote').value='';toast('Registro guardado');go('home');
+  }catch(err){alert(err.message||'No se pudo guardar la foto.')}
+  finally{button.disabled=false}
+});
 function openModal(title,html){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=html;document.getElementById('modalBack').classList.add('show')}
 function closeModal(){document.getElementById('modalBack').classList.remove('show')}
 document.getElementById('closeModal').onclick=closeModal;document.getElementById('modalBack').addEventListener('click',e=>{if(e.target.id==='modalBack')closeModal()});
@@ -125,11 +221,26 @@ document.getElementById('settingsBtn').onclick=()=>settingsModal();
 function settingsModal(){const x=state.settings||{};openModal('Personalizar aplicación',`<form class="form" id="settingsForm"><div class="field"><label>NOMBRE DE LA APLICACIÓN</label><input id="appNameInput" maxlength="30" value="${esc(x.appName||'LIFE STATS.')}" required></div><div class="field"><label>SUBTÍTULO</label><input id="taglineInput" maxlength="45" value="${esc(x.tagline??'YOUR YEAR · 2027')}"></div><div class="two"><div class="field"><label>COLOR DE ACENTO</label><input id="accentInput" type="color" value="${esc(x.accent||'#c51f3a')}" style="height:46px;padding:5px"></div><div class="field"><label>COLOR DE FONDO</label><input id="backgroundInput" type="color" value="${esc(x.background||'#111010')}" style="height:46px;padding:5px"></div></div><div class="tiny">Puedes cambiar estos ajustes cuando quieras. También puedes editar el resto de textos directamente en el archivo HTML.</div><button class="btn" type="submit">Guardar personalización</button></form>`);document.getElementById('settingsForm').onsubmit=e=>{e.preventDefault();state.settings={appName:document.getElementById('appNameInput').value.trim(),tagline:document.getElementById('taglineInput').value.trim(),accent:document.getElementById('accentInput').value,background:document.getElementById('backgroundInput').value};const saved=save();closeModal();toast(saved?'Personalización guardada':'Diseño aplicado; exporta una copia JSON')}} 
 function statModal(s){const editing=!!s;const cats=['Alimentación','Bebidas','Ocio y cultura','Experiencias','Deporte y salud','Transporte','Dinero','Otros'];openModal(editing?'Editar estadística':'Crear estadística',`<form class="form" id="statForm"><div class="field"><label>NOMBRE</label><input id="sName" maxlength="35" required value="${esc(s?.name||'')}" placeholder="Ej. Libros"></div><div class="two"><div class="field"><label>ICONO / EMOJI</label><input id="sIcon" maxlength="4" value="${esc(s?.icon||'📊')}"></div><div class="field"><label>UNIDAD</label><input id="sUnit" maxlength="25" value="${esc(s?.unit||'unidades')}" required placeholder="Ej. libros"></div></div><div class="field"><label>CATEGORÍA</label><input id="sCategory" list="categoryOptions" maxlength="30" value="${esc(s?.category||'Otros')}" placeholder="Ej. Alimentación"><datalist id="categoryOptions">${cats.map(c=>`<option value="${c}">`).join('')}</datalist><div class="tiny">Puedes elegir una categoría existente o escribir una nueva.</div></div><label style="display:flex;align-items:center;gap:9px;color:var(--text);font-size:13px"><input id="sPinned" type="checkbox" style="width:18px;height:18px;accent-color:var(--red)" ${s?.pinned!==false?'checked':''}> Mostrar este contador en Inicio</label><button class="btn" type="submit">${editing?'Guardar cambios':'Crear estadística'}</button>${editing?'<button class="btn danger" type="button" id="deleteStat">Eliminar estadística y sus registros</button>':''}</form>`);
 document.getElementById('statForm').onsubmit=e=>{e.preventDefault();const name=document.getElementById('sName').value.trim();const icon=document.getElementById('sIcon').value.trim()||'📊';const unit=document.getElementById('sUnit').value.trim();const category=document.getElementById('sCategory').value.trim()||'Otros';const pinned=document.getElementById('sPinned').checked;if(editing)Object.assign(s,{name,icon,unit,category,pinned});else state.stats.push({id:uid(),name,icon,unit,category,pinned,goal:null});save();closeModal();toast(editing?'Estadística actualizada':'Estadística creada')};
-if(editing)document.getElementById('deleteStat').onclick=()=>{if(confirm(`¿Eliminar "${s.name}" y todos sus registros? Esta acción no se puede deshacer.`)){state.stats=state.stats.filter(x=>x.id!==s.id);state.entries=state.entries.filter(x=>x.statId!==s.id);save();closeModal();toast('Estadística eliminada')}};
+if(editing)document.getElementById('deleteStat').onclick=()=>{if(confirm(`¿Eliminar "${s.name}" y todos sus registros? Esta acción no se puede deshacer.`)){const removed=state.entries.filter(x=>x.statId===s.id).map(x=>x.photoId);state.stats=state.stats.filter(x=>x.id!==s.id);state.entries=state.entries.filter(x=>x.statId!==s.id);if(save())dropPhotos(removed);closeModal();toast('Estadística eliminada')}};
 }
-function entryModal(e){const s=stat(e.statId);openModal('Editar registro',`<form class="form" id="editEntry"><div class="field"><label>ESTADÍSTICA</label><select id="editStat">${state.stats.map(x=>`<option value="${esc(x.id)}" ${x.id===e.statId?'selected':''}>${esc(x.icon)} ${esc(x.name)}</option>`).join('')}</select></div><div class="two"><div class="field"><label>CANTIDAD</label><input id="editQty" type="number" min=".01" step="any" required value="${e.qty}"></div><div class="field"><label>FECHA</label><input id="editDate" type="date" min="2027-01-01" max="2027-12-31" required value="${esc(e.date)}"></div></div><div class="field"><label>NOTA</label><input id="editNote" maxlength="120" value="${esc(e.note||'')}"></div><button class="btn" type="submit">Guardar cambios</button><button class="btn danger" type="button" id="deleteEntry">Eliminar registro</button></form>`);
-document.getElementById('editEntry').onsubmit=ev=>{ev.preventDefault();e.statId=document.getElementById('editStat').value;e.qty=Number(document.getElementById('editQty').value);e.date=document.getElementById('editDate').value;e.note=document.getElementById('editNote').value.trim();save();closeModal();toast('Registro actualizado')};
-document.getElementById('deleteEntry').onclick=()=>{if(confirm('¿Eliminar este registro?')){state.entries=state.entries.filter(x=>x.id!==e.id);save();closeModal();toast('Registro eliminado')}};
+function entryModal(e){const s=stat(e.statId);openModal('Editar registro',`<form class="form" id="editEntry"><div class="field"><label>ESTADÍSTICA</label><select id="editStat">${state.stats.map(x=>`<option value="${esc(x.id)}" ${x.id===e.statId?'selected':''}>${esc(x.icon)} ${esc(x.name)}</option>`).join('')}</select></div><div class="two"><div class="field"><label>CANTIDAD</label><input id="editQty" type="number" min=".01" step="any" required value="${e.qty}"></div><div class="field"><label>FECHA</label><input id="editDate" type="date" min="2027-01-01" max="2027-12-31" required value="${esc(e.date)}"></div></div><div class="field"><label>NOTA</label><input id="editNote" maxlength="120" value="${esc(e.note||'')}"></div><div id="editPhoto"></div><button class="btn" type="submit">Guardar cambios</button><button class="btn danger" type="button" id="deleteEntry">Eliminar registro</button></form>`);
+const editor=photoEditor(document.getElementById('editPhoto'),e.photoId||null);
+document.getElementById('editEntry').onsubmit=async ev=>{
+  ev.preventDefault();if(editor.busy)return;
+  const old={...e},next={...e,statId:document.getElementById('editStat').value,qty:Number(document.getElementById('editQty').value),date:document.getElementById('editDate').value,note:document.getElementById('editNote').value.trim()};
+  const button=ev.target.querySelector('[type=submit]');button.disabled=true;
+  let newId=null;
+  try{
+    if(editor.data){newId=uid();await putPhoto(newId,editor.data);next.photoId=newId}
+    else if(editor.keepId){next.photoId=editor.keepId}else{delete next.photoId}
+    Object.assign(e,next);if(!next.photoId)delete e.photoId;
+    if(!persist()&&(old.photoId||next.photoId)){Object.assign(e,old);if(!old.photoId)delete e.photoId;if(newId)await dropPhotos([newId]);throw Error('No se pudieron guardar los cambios.')}
+    if(storageAvailable&&old.photoId&&old.photoId!==next.photoId)dropPhotos([old.photoId]);
+    render();closeModal();toast('Registro actualizado')
+  }catch(err){alert(err.message||'No se pudo guardar la foto.')}
+  finally{button.disabled=false}
+};
+document.getElementById('deleteEntry').onclick=()=>{if(confirm('¿Eliminar este registro?')){state.entries=state.entries.filter(x=>x.id!==e.id);if(save())dropPhotos([e.photoId]);closeModal();toast('Registro eliminado')}};
 }
 document.getElementById('manageGoals').onclick=()=>{openModal('Objetivos anuales',`<form class="form" id="goalForm">${state.stats.map(s=>`<div class="field"><label>${esc(s.icon)} ${esc(s.name)} · objetivo anual</label><input type="number" min="0" step="any" data-goal="${esc(s.id)}" value="${s.goal??''}" placeholder="Sin objetivo"></div>`).join('')}<button class="btn" type="submit">Guardar objetivos</button></form>`);document.getElementById('goalForm').onsubmit=e=>{e.preventDefault();document.querySelectorAll('[data-goal]').forEach(i=>{const s=stat(i.dataset.goal);s.goal=i.value===''?null:Number(i.value)});save();closeModal();toast('Objetivos actualizados')}};
 function render(){populateSelects();const cfg=state.settings||{};document.documentElement.style.setProperty('--red',cfg.accent||'#c51f3a');document.documentElement.style.setProperty('--bg',cfg.background||'#111010');document.getElementById('brandName').textContent=cfg.appName||'LIFE STATS.';document.getElementById('brandTagline').textContent=cfg.tagline??'YOUR YEAR · 2027';document.getElementById('totalCount').textContent=fmt(total());const pinned=state.stats.filter(s=>s.pinned!==false);document.getElementById('topMetrics').innerHTML=pinned.map(s=>`<div class="card"><div class="metric-label">${esc(s.icon)} ${esc(s.name)}</div><div class="metric">${fmt(sum(s.id))}</div><div class="tiny">${esc(s.unit)}</div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">No hay contadores anclados. Ve a Stats y pulsa «Editar» para anclar los que quieras.</div>';
@@ -137,18 +248,46 @@ const groups=Object.create(null);state.stats.forEach(s=>(groups[s.category||'Otr
 document.querySelectorAll('[data-editstat]').forEach(b=>b.onclick=()=>statModal(stat(b.dataset.editstat)));
 const recent=[...state.entries].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);document.getElementById('recentList').innerHTML=recent.map(entryHTML).join('')||'<div class="empty">Aún no hay registros. Pulsa «Añadir» para empezar.</div>';
 const filter=document.getElementById('historyFilter').value;const entries=[...state.entries].filter(e=>filter==='all'||e.statId===filter).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById('historyList').innerHTML=entries.map(entryHTML).join('')||'<div class="empty">No hay registros para mostrar.</div>';document.querySelectorAll('[data-editentry]').forEach(b=>b.onclick=()=>entryModal(state.entries.find(e=>e.id===b.dataset.editentry)));
+document.querySelectorAll('[data-viewphoto]').forEach(b=>b.onclick=()=>{const entry=state.entries.find(e=>e.id===b.dataset.viewphoto);if(entry?.photoId)viewPhoto(entry)});
 renderGoals();renderInsights();drawChart();
 }
-function entryHTML(e){const s=stat(e.statId);return `<div class="entry-row"><div class="stat-icon">${esc(s?.icon||'📊')}</div><div class="grow"><div class="stat-name">${esc(s?.name||'Estadística eliminada')}</div><div class="tiny">${new Date(e.date+'T12:00:00').toLocaleDateString('es-ES')}${e.note?' · '+esc(e.note):''}</div></div><div class="stat-value">+${fmt(e.qty)}</div><button class="link" data-editentry="${e.id}">Editar</button></div>`}
+function entryHTML(e){const s=stat(e.statId);return `<div class="entry-row"><div class="stat-icon">${esc(s?.icon||'📊')}</div><div class="grow"><div class="stat-name">${esc(s?.name||'Estadística eliminada')}</div><div class="tiny">${new Date(e.date+'T12:00:00').toLocaleDateString('es-ES')}${e.note?' · '+esc(e.note):''}</div>${e.photoId?`<button type="button" class="link photo-link" data-viewphoto="${esc(e.id)}">${cameraIcon} Ver foto</button>`:''}</div><div class="stat-value">+${fmt(e.qty)}</div><button class="link" data-editentry="${e.id}">Editar</button></div>`}
 document.getElementById('historyFilter').onchange=render;
 function renderGoals(){document.getElementById('goalsList').innerHTML=state.stats.filter(s=>s.goal!==null&&s.goal>0).map(s=>{const v=sum(s.id),p=Math.min(100,v/s.goal*100);return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(s.icon)} ${esc(s.name)}</b><span class="tiny">${fmt(v)} / ${fmt(s.goal)}</span></div><div class="progress"><span style="width:${p}%"></span></div><div class="tiny" style="margin-top:7px">${fmt(p)} % completado</div></div>`}).join('')||'<div class="empty">Todavía no has establecido objetivos anuales.</div>'}
 function renderInsights(){const ranked=state.stats.map(s=>({s,v:sum(s.id)})).sort((a,b)=>b.v-a.v);document.getElementById('recordsList').innerHTML=ranked.filter(x=>x.v>0).slice(0,5).map((x,i)=>`<div class="stat-row"><div class="stat-icon">${i+1}</div><div class="grow"><div class="stat-name">${esc(x.s.name)}</div><div class="tiny">Total acumulado</div></div><div class="stat-value">${fmt(x.v)}</div></div>`).join('')||'<div class="empty">Tus récords aparecerán cuando empieces a registrar datos.</div>';
 const facts=[];if(state.entries.length){const months=Array(12).fill(0);state.entries.forEach(e=>months[Number(e.date.slice(5,7))-1]+=Number(e.qty));const max=Math.max(...months);if(max>0)facts.push(`Tu mes con más actividad registrada es ${['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][months.indexOf(max)]}, con ${fmt(max)} unidades.`);const days={};state.entries.forEach(e=>days[e.date]=(days[e.date]||0)+1);const best=Object.entries(days).sort((a,b)=>b[1]-a[1])[0];facts.push(`Tu día con más registros es el ${new Date(best[0]+'T12:00:00').toLocaleDateString('es-ES')} (${best[1]} registros).`);facts.push(`Has registrado ${state.entries.length} operaciones en total.`)}document.getElementById('factsList').innerHTML=facts.map(f=>`<div class="card">${esc(f)}</div>`).join('')||'<div class="empty">Las curiosidades se generarán a medida que registres tu año.</div>'}
 function drawChart(){const c=document.getElementById('homeChart');if(!c)return;const rect=c.getBoundingClientRect();const w=Math.max(300,rect.width),h=190,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const ctx=c.getContext('2d');if(!ctx)return;ctx.scale(dpr,dpr);const vals=Array(12).fill(0);state.entries.forEach(e=>vals[Number(e.date.slice(5,7))-1]+=Number(e.qty));const max=Math.max(5,...vals);const pad=22,base=h-27,usable=h-48,bw=(w-pad*2)/12*.56;ctx.font='10px system-ui';vals.forEach((v,i)=>{const x=pad+i*(w-pad*2)/12+((w-pad*2)/12-bw)/2;const bh=v/max*usable;ctx.fillStyle=v?(state.settings?.accent||'#c51f3a'):'#332a2b';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,base-bh,bw,Math.max(3,bh),5);else ctx.rect(x,base-bh,bw,Math.max(3,bh));ctx.fill();ctx.fillStyle='#9f9293';ctx.textAlign='center';ctx.fillText(['E','F','M','A','M','J','J','A','S','O','N','D'][i],x+bw/2,h-8)})}
-document.getElementById('exportBtn').onclick=()=>download('life-stats-2027-backup.json',JSON.stringify({app:'Life Stats 2027',version:1,exportedAt:new Date().toISOString(),...state},null,2),'application/json');
+document.getElementById('exportBtn').onclick=async()=>{
+  const button=document.getElementById('exportBtn');button.disabled=true;button.textContent='Preparando…';
+  try{
+    const snapshot=JSON.parse(JSON.stringify(state));
+    for(const entry of snapshot.entries){if(entry.photoId){entry.photo=await getPhoto(entry.photoId);delete entry.photoId}}
+    download('life-stats-2027-backup.json',JSON.stringify({app:'Life Stats 2027',version:2,exportedAt:new Date().toISOString(),...snapshot},null,2),'application/json');
+    toast('Copia preparada');
+  }catch(err){alert('No se pudo crear una copia completa: '+(err.message||'error de almacenamiento'))}
+  finally{button.disabled=false;button.textContent='Exportar JSON'}
+};
 document.getElementById('csvBtn').onclick=()=>{const rows=[['fecha','estadistica','cantidad','unidad','nota'],...state.entries.map(e=>{const s=stat(e.statId);return[e.date,s?.name||'',e.qty,s?.unit||'',e.note||'']})];const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');download('life-stats-2027.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
 function download(name,data,type){const a=document.createElement('a');const url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
-document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.stats)||!Array.isArray(x.entries)||!x.stats.every(s=>s.id&&s.name)||!x.entries.every(v=>v.id&&v.statId&&Number.isFinite(Number(v.qty))&&/^\d{4}-\d{2}-\d{2}$/.test(v.date)))throw Error('Formato no válido');if(confirm('La importación sustituirá los datos actuales. ¿Continuar?')){state={stats:x.stats.map(s=>({...s,category:s.category||'Otros',pinned:s.pinned!==false})),entries:x.entries,settings:normalizeSettings(x.settings)};save();toast('Copia restaurada')}}catch(err){alert('No se pudo importar el archivo. Comprueba que sea una copia JSON de Life Stats.')}e.target.value=''};
+document.getElementById('importFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const staged=[];
+  try{
+    const x=JSON.parse(await f.text());
+    if(!Array.isArray(x.stats)||!Array.isArray(x.entries)||!x.stats.every(s=>s.id&&s.name)||!x.entries.every(v=>v.id&&v.statId&&Number.isFinite(Number(v.qty))&&/^\d{4}-\d{2}-\d{2}$/.test(v.date)&&(!v.photo||isPhoto(v.photo))))throw Error('Formato no válido');
+    if(!confirm('La importación sustituirá los datos actuales. ¿Continuar?'))return;
+    const previous=state,entries=[];
+    for(const raw of x.entries){
+      const entry={...raw};delete entry.photo;delete entry.photoId;
+      if(raw.photo){const id=uid();await putPhoto(id,raw.photo);staged.push(id);entry.photoId=id}
+      entries.push(entry);
+    }
+    state={stats:x.stats.map(s=>({...s,category:s.category||'Otros',pinned:s.pinned!==false})),entries,settings:normalizeSettings(x.settings)};
+    if(!persist()){state=previous;throw Error('No se pudo guardar la copia importada.')}
+    await dropPhotos(previous.entries.map(v=>v.photoId));
+    staged.length=0;render();toast('Copia restaurada');
+  }catch(err){await dropPhotos(staged);alert('No se pudo importar el archivo: '+(err.message||'Comprueba que sea una copia JSON de Life Stats.'))}
+  finally{e.target.value=''}
+};
 render();persist();window.addEventListener('resize',drawChart);
 </script>
 <script>
